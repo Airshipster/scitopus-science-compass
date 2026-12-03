@@ -1,0 +1,1936 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Научпоп-компас партнёров SciTopus</title>
+  <meta name="description" content="Шуточная AI-карта партнёрских научно-популярных YouTube-каналов SciTopus по открытым данным и настраиваемым источникам расчёта.">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f4f7fb;
+      --ink: #1b2430;
+      --muted: #5f6c7b;
+      --line: rgba(31, 41, 55, 0.22);
+      --strong-line: rgba(31, 41, 55, 0.46);
+      --panel: rgba(255, 255, 255, 0.88);
+      --shadow: 0 24px 70px rgba(24, 35, 49, 0.14);
+      --radius: 8px;
+      --point-size: 38px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      min-height: 100%;
+    }
+
+    body {
+      margin: 0;
+      background:
+        linear-gradient(130deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0) 32%),
+        linear-gradient(180deg, #f8fbff 0%, var(--bg) 46%, #eef3f8 100%);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    .page {
+      min-height: 100dvh;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    body.is-preview {
+      overflow: hidden;
+      background: #f4f7fb;
+    }
+
+    body.is-preview .page {
+      width: 100vw;
+      height: 100vh;
+      min-height: 0;
+      padding: 0;
+      display: block;
+    }
+
+    body.is-preview .topbar,
+    body.is-preview .toolbar,
+    body.is-preview .compass-zoom,
+    body.is-preview .side {
+      display: none;
+    }
+
+    body.is-preview .workspace {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      max-width: none;
+      margin: 0;
+    }
+
+    body.is-preview .compass-scroll {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    body.is-preview .compass {
+      width: 100vw;
+      height: 100vh;
+      min-width: 0;
+      min-height: 0;
+      aspect-ratio: auto;
+    }
+
+    body.is-preview .plot {
+      inset: 0;
+      border: 0;
+    }
+
+    body.is-preview .axis-label,
+    body.is-preview .quadrant-label {
+      display: none;
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 18px;
+      align-items: end;
+      max-width: 1480px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(28px, 3.2vw, 54px);
+      line-height: 0.98;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin: 8px 0 0;
+      max-width: 820px;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.45;
+    }
+
+    .stats {
+      width: 314px;
+      max-width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .stat {
+      border: 1px solid rgba(31, 41, 55, 0.14);
+      background: rgba(255, 255, 255, 0.72);
+      border-radius: var(--radius);
+      padding: 8px 10px;
+      min-width: 0;
+    }
+
+    .stat b {
+      display: block;
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    .stat span {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .toolbar {
+      max-width: 1480px;
+      width: 100%;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(220px, 1fr);
+      gap: 10px;
+      align-items: center;
+    }
+
+    .controls-panel {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      align-items: start;
+      border: 1px solid rgba(31, 41, 55, 0.12);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.78);
+      box-shadow: 0 8px 28px rgba(24, 35, 49, 0.07);
+      padding: 10px;
+    }
+
+    .control-group {
+      min-width: 0;
+    }
+
+    .control-title {
+      margin: 0 0 8px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 850;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .control-row {
+      display: grid;
+      gap: 8px;
+    }
+
+    .control-row.is-options {
+      grid-template-columns: 1fr;
+    }
+
+    .control-row.is-stack,
+    .control-row.is-categories {
+      grid-template-columns: 1fr;
+    }
+
+    .control-row.is-categories {
+      align-content: start;
+    }
+
+    .field,
+    .toggle,
+    .zoom-controls {
+      min-height: 42px;
+      border: 1px solid rgba(31, 41, 55, 0.16);
+      background: rgba(255, 255, 255, 0.76);
+      border-radius: var(--radius);
+      color: var(--ink);
+      box-shadow: 0 8px 28px rgba(24, 35, 49, 0.07);
+    }
+
+    .field {
+      width: 100%;
+      padding: 0 12px;
+      outline: none;
+    }
+
+    .field:focus {
+      border-color: rgba(37, 99, 235, 0.62);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 0 12px;
+      min-width: 0;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle.is-secondary {
+      min-height: 34px;
+      font-size: 13px;
+      box-shadow: none;
+      background: rgba(255, 255, 255, 0.58);
+    }
+
+    .toggle.is-separated {
+      margin-top: 25px;
+    }
+
+    .toggle input {
+      width: 16px;
+      height: 16px;
+      accent-color: #2454b7;
+    }
+
+    .zoom-controls {
+      display: inline-grid;
+      grid-template-columns: 42px minmax(58px, auto) 42px 42px;
+      overflow: hidden;
+    }
+
+    .compass-zoom {
+      position: absolute;
+      top: 26px;
+      right: 88px;
+      z-index: 8;
+      box-shadow: 0 10px 30px rgba(16, 24, 39, 0.15);
+    }
+
+    .compass-scroll:fullscreen {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      border: 0;
+      border-radius: 0;
+      background: #f4f7fb;
+    }
+
+    body.has-local-fullscreen {
+      overflow: hidden;
+    }
+
+    .compass-scroll.is-local-fullscreen {
+      position: fixed;
+      inset: 0;
+      z-index: 100000;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      border: 0;
+      border-radius: 0;
+      background: #f4f7fb;
+      box-shadow: none;
+    }
+
+    .compass-scroll.is-local-fullscreen .compass,
+    .compass-scroll:fullscreen .compass {
+      width: 100vw;
+      height: 100vh;
+      min-width: 0;
+      min-height: 0;
+      aspect-ratio: auto;
+    }
+
+    .compass-scroll.is-local-fullscreen .plot,
+    .compass-scroll:fullscreen .plot {
+      inset: 76px 88px 78px 92px;
+    }
+
+    .compass-scroll.is-local-fullscreen .compass-zoom,
+    .compass-scroll:fullscreen .compass-zoom {
+      top: 24px;
+      right: 28px;
+    }
+
+    .compass-scroll.is-local-fullscreen .point-label,
+    .compass-scroll:fullscreen .point-label {
+      font-size: 12px;
+      max-width: 190px;
+    }
+
+    .zoom-button {
+      min-width: 0;
+      border: 0;
+      border-left: 1px solid rgba(31, 41, 55, 0.12);
+      background: transparent;
+      color: var(--ink);
+      font: inherit;
+      font-weight: 850;
+      cursor: pointer;
+    }
+
+    .zoom-button:first-child {
+      border-left: 0;
+    }
+
+    .zoom-button:hover,
+    .zoom-button:focus-visible {
+      background: rgba(37, 99, 235, 0.09);
+      outline: none;
+    }
+
+    .workspace {
+      max-width: 1480px;
+      width: 100%;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 314px;
+      gap: 16px;
+      align-items: start;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .map-column {
+      display: grid;
+      grid-template-rows: auto auto auto;
+      gap: 10px;
+      align-content: start;
+      min-width: 0;
+    }
+
+    .search-panel {
+      display: grid;
+      grid-template-columns: minmax(220px, 520px);
+      justify-content: start;
+      border: 1px solid rgba(31, 41, 55, 0.12);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.78);
+      box-shadow: 0 8px 28px rgba(24, 35, 49, 0.07);
+      padding: 10px;
+    }
+
+    .compass-scroll {
+      overflow: auto;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      background: var(--panel);
+      border: 1px solid rgba(31, 41, 55, 0.12);
+    }
+
+    .compass {
+      position: relative;
+      width: 100%;
+      min-width: 880px;
+      min-height: 596px;
+      aspect-ratio: 1.52;
+      isolation: isolate;
+    }
+
+    .plot {
+      position: absolute;
+      inset: 78px 88px 76px 92px;
+      border: 1px solid var(--strong-line);
+      background: #fff;
+      overflow: hidden;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .plot.is-panning {
+      cursor: grabbing;
+    }
+
+    .zoom-layer {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      transform-origin: 0 0;
+      will-change: transform, width, height;
+    }
+
+    .quadrant {
+      position: absolute;
+      width: 50%;
+      height: 50%;
+      border: 0 solid rgba(31, 41, 55, 0.08);
+    }
+
+    .q-tl {
+      left: 0;
+      top: 0;
+      background:
+        linear-gradient(135deg, rgba(255, 123, 146, 0.28), rgba(255, 226, 234, 0.62));
+    }
+
+    .q-tr {
+      right: 0;
+      top: 0;
+      background:
+        linear-gradient(225deg, rgba(80, 174, 110, 0.26), rgba(230, 248, 233, 0.72));
+    }
+
+    .q-bl {
+      left: 0;
+      bottom: 0;
+      background:
+        linear-gradient(45deg, rgba(255, 188, 93, 0.32), rgba(255, 241, 214, 0.76));
+    }
+
+    .q-br {
+      right: 0;
+      bottom: 0;
+      background:
+        linear-gradient(315deg, rgba(69, 160, 220, 0.26), rgba(226, 244, 255, 0.76));
+    }
+
+    .axis-x,
+    .axis-y {
+      position: absolute;
+      z-index: 1;
+      background: rgba(31, 41, 55, 0.48);
+      pointer-events: none;
+    }
+
+    .axis-x {
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 1px;
+    }
+
+    .axis-y {
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 1px;
+    }
+
+    .grid-line {
+      position: absolute;
+      z-index: 1;
+      pointer-events: none;
+      background: rgba(31, 41, 55, 0.12);
+    }
+
+    .grid-v {
+      top: 0;
+      bottom: 0;
+      width: 1px;
+    }
+
+    .grid-h {
+      left: 0;
+      right: 0;
+      height: 1px;
+    }
+
+    .quadrant-label {
+      position: absolute;
+      z-index: 1;
+      color: rgba(31, 41, 55, 0.52);
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      pointer-events: none;
+    }
+
+    .ql-tl { left: 18px; top: 15px; }
+    .ql-tr { right: 18px; top: 15px; text-align: right; }
+    .ql-bl { left: 18px; bottom: 15px; }
+    .ql-br { right: 18px; bottom: 15px; text-align: right; }
+
+    .axis-label {
+      position: absolute;
+      color: var(--ink);
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: 0;
+      pointer-events: none;
+    }
+
+    .axis-label small {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 650;
+      text-align: center;
+    }
+
+    .axis-top,
+    .axis-bottom {
+      left: 50%;
+      transform: translateX(-50%);
+      text-align: center;
+      font-size: 24px;
+    }
+
+    .axis-top { top: 24px; }
+    .axis-bottom { bottom: 20px; }
+
+    .axis-left,
+    .axis-right {
+      top: 50%;
+      font-size: 20px;
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+    }
+
+    .axis-left {
+      left: 24px;
+      transform: translateY(-50%) rotate(180deg);
+    }
+
+    .axis-right {
+      right: 24px;
+      transform: translateY(-50%);
+    }
+
+    .point-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+    }
+
+    .point {
+      --ring: rgba(255, 255, 255, 0.92);
+      position: absolute;
+      z-index: var(--z, 1);
+      width: calc(var(--size, var(--point-size)) * var(--zoom-scale, 1));
+      height: calc(var(--size, var(--point-size)) * var(--zoom-scale, 1));
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: #263141;
+      cursor: pointer;
+      transform: translate(-50%, -50%);
+      box-shadow:
+        0 0 0 3px var(--ring),
+        0 8px 18px rgba(16, 24, 39, 0.24);
+      transition: transform 140ms ease, box-shadow 140ms ease, opacity 140ms ease, filter 140ms ease;
+    }
+
+    .point.is-extra {
+      --ring: rgba(255, 255, 255, 0.78);
+      box-shadow:
+        0 0 0 2px var(--ring),
+        0 6px 14px rgba(16, 24, 39, 0.16);
+    }
+
+    .point:hover,
+    .point:focus-visible {
+      z-index: 2147483647;
+      transform: translate(-50%, -50%) scale(1.2);
+      box-shadow:
+        0 0 0 4px #fff,
+        0 0 0 7px rgba(30, 64, 175, 0.36),
+        0 16px 34px rgba(16, 24, 39, 0.32);
+      outline: none;
+    }
+
+    .point.is-active {
+      z-index: 2147483647;
+      transform: translate(-50%, -50%) scale(1.2);
+      box-shadow:
+        0 0 0 4px #fff,
+        0 0 0 7px rgba(12, 166, 120, 0.46),
+        0 16px 34px rgba(16, 24, 39, 0.32);
+      outline: none;
+    }
+
+    .point.is-dimmed {
+      opacity: 0.14;
+      filter: grayscale(0.9);
+      pointer-events: none;
+    }
+
+    .point.is-hidden {
+      display: none;
+    }
+
+    .point img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      background: #d9e1ea;
+    }
+
+    .point.no-avatar::before {
+      content: attr(data-initials);
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 850;
+    }
+
+    .point-label {
+      position: absolute;
+      left: 50%;
+      top: calc(100% + 6px);
+      transform: translateX(-50%);
+      max-width: 150px;
+      min-width: 68px;
+      width: max-content;
+      padding: 4px 6px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.94);
+      color: var(--ink);
+      box-shadow: 0 8px 20px rgba(16, 24, 39, 0.16);
+      font-size: 11px;
+      line-height: 1.15;
+      font-weight: 750;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      overflow-wrap: anywhere;
+      transition: opacity 120ms ease;
+    }
+
+    .point.label-above .point-label {
+      top: auto;
+      bottom: calc(100% + 6px);
+    }
+
+    .point.label-left .point-label {
+      left: auto;
+      right: 50%;
+      transform: translateX(12px);
+    }
+
+    .point.label-right .point-label {
+      left: 50%;
+      transform: translateX(-12px);
+    }
+
+    .point:hover .point-label,
+    .point:focus-visible .point-label,
+    .point.is-active .point-label,
+    .show-labels .point-label {
+      opacity: 1;
+    }
+
+    .side {
+      border: 1px solid rgba(31, 41, 55, 0.12);
+      border-radius: var(--radius);
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      padding: 16px;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .side.is-empty .active,
+    .side.is-empty .metrics,
+    .side.is-empty .axis-read,
+    .side.is-empty .link {
+      display: none;
+    }
+
+    .active {
+      display: grid;
+      grid-template-columns: 58px 1fr;
+      gap: 12px;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .active-avatar {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: #d9e1ea;
+      box-shadow: 0 0 0 4px #fff, 0 10px 22px rgba(16, 24, 39, 0.18);
+      object-fit: cover;
+    }
+
+    .active h2 {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.12;
+      overflow-wrap: anywhere;
+    }
+
+    .active p {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.3;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .metric {
+      border: 1px solid rgba(31, 41, 55, 0.12);
+      border-radius: var(--radius);
+      padding: 10px;
+      background: rgba(255, 255, 255, 0.58);
+    }
+
+    .metric b {
+      display: block;
+      font-size: 19px;
+      line-height: 1;
+    }
+
+    .metric span {
+      display: block;
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .axis-read {
+      display: grid;
+      gap: 8px;
+    }
+
+    .bar {
+      display: grid;
+      gap: 6px;
+    }
+
+    .bar-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .track {
+      position: relative;
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #ff9d76, #8ad5ff, #91d989);
+      overflow: hidden;
+    }
+
+    .track.science {
+      background: linear-gradient(90deg, #82cbff, #d6dfe9, #ff7d9d);
+    }
+
+    .thumb {
+      position: absolute;
+      top: 50%;
+      width: 14px;
+      height: 14px;
+      border: 2px solid #fff;
+      border-radius: 50%;
+      background: #172033;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 4px 10px rgba(16, 24, 39, 0.25);
+    }
+
+    .link {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 40px;
+      border-radius: var(--radius);
+      background: #202938;
+      color: #fff;
+      text-decoration: none;
+      font-weight: 780;
+      font-size: 14px;
+    }
+
+    .note {
+      margin-top: auto;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.42;
+    }
+
+    .result-line {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    @media (max-width: 1120px) {
+      .topbar,
+      .toolbar,
+      .workspace {
+        max-width: none;
+      }
+
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .controls-panel {
+        grid-template-columns: 1fr;
+      }
+
+      .side {
+        min-height: 260px;
+      }
+    }
+
+    @media (max-width: 760px) {
+      :root {
+        --point-size: 34px;
+      }
+
+      .page {
+        padding: 10px;
+      }
+
+      .topbar,
+      .toolbar {
+        grid-template-columns: 1fr;
+      }
+
+      .controls-panel {
+        grid-template-columns: 1fr;
+      }
+
+      .stats {
+        width: 100%;
+      }
+
+      .compass-scroll {
+        overflow-x: hidden;
+      }
+
+      .compass {
+        min-width: 0;
+        min-height: 560px;
+      }
+
+      .compass-zoom {
+        top: 14px;
+        right: 16px;
+      }
+
+      .zoom-controls {
+        grid-template-columns: 36px minmax(52px, auto) 36px 36px;
+      }
+
+      .axis-top {
+        top: 62px;
+      }
+
+      .plot {
+        inset: 104px 40px 72px 48px;
+      }
+    }
+    .mobile-compass-filter, .mobile-compass-filter-head, .mobile-compass-scrim { display: none; }
+    @media (max-width: 760px) {
+      :root { --point-size: 28px; }
+      .axis-top, .axis-bottom { font-size: 16px; }
+      .axis-top { top: 58px; }
+      .axis-bottom { bottom: 14px; }
+      .axis-label small { font-size: 9px; margin-top: 2px; }
+      .axis-left, .axis-right { font-size: 12px; }
+      .axis-left { left: 6px; }
+      .axis-right { right: 6px; }
+      .plot, .compass-scroll.is-local-fullscreen .plot, .compass-scroll:fullscreen .plot { inset: 89px 26px 50px; }
+      .quadrant-label { font-size: 9px; letter-spacing: 0; }
+      .point { width: var(--size, var(--point-size)); height: var(--size, var(--point-size)); }
+      .mobile-compass-filter { position: absolute; top: 14px; left: 12px; z-index: 10; display: grid; place-items: center; height: 36px; padding: 0 12px; border: 1px solid rgba(31,41,55,.2); border-radius: 6px; background: #fffffff2; color: var(--ink); font: 700 12px/1 system-ui,sans-serif; }
+      .is-preview .mobile-compass-filter { display: none; }
+      .mobile-controls-ready .controls-panel[hidden], .mobile-compass-scrim[hidden] { display: none !important; }
+      .mobile-controls-ready .compass-scroll .controls-panel { position: fixed; z-index: 100002; inset: 0 0 0 auto; width: min(88vw, 340px); max-width: 100%; overflow-y: auto; overscroll-behavior: contain; grid-template-columns: 1fr; align-content: start; gap: 20px; padding: 0 16px max(24px,env(safe-area-inset-bottom)); border-radius: 12px 0 0 12px; background: #f8fafc; box-shadow: -12px 0 40px #0003; }
+      .mobile-compass-filter-head { display: flex; position: sticky; top: 0; z-index: 1; min-height: 58px; align-items: center; justify-content: space-between; background: #f8fafc; border-bottom: 1px solid #ccd5de; }
+      .mobile-compass-filter-head button { display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 1px solid #bdc9d4; border-radius: 7px; background: white; font: 28px/1 Arial,sans-serif; color: #263141; }
+      .mobile-compass-scrim:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 100001; background: #0007; }
+    }
+
+  </style>
+</head>
+<body>
+  <script>if (new URLSearchParams(location.search).get("preview") === "1") document.body.classList.add("is-preview");</script>
+  <main class="page">
+    <header class="topbar">
+      <div>
+        <h1>Научпоп-компас партнёров SciTopus</h1>
+        <p class="subtitle">Шуточная AI-карта научно-популярных YouTube-каналов: сверху строже и академичнее, снизу понятнее широкой аудитории; слева больше развлекательной подачи, справа больше объясняющей. Это не человеческий вердикт и не попытка отделить «настоящую науку» от «ненастоящей»: все каналы остаются частью научпоп-поля. Координаты рассчитаны автоматически по открытым данным и выбранным ниже источникам, могут быть неверными и существуют в первую очередь как юмор.</p>
+      </div>
+      <div class="stats" aria-label="Сводка">
+        <div class="stat"><b>95</b><span>партнёров</span></div>
+        <div class="stat"><b>571</b><span>в базе</span></div>
+        <div class="stat"><b>15</b><span>разделов</span></div>
+      </div>
+    </header>
+
+    <section class="workspace">
+      <div class="map-column">
+        <div class="compass-scroll">
+          <div class="compass" id="compass">
+            <div class="axis-label axis-top">НАУЧ<small>строже и глубже</small></div>
+            <div class="axis-label axis-bottom">ПОП<small>понятнее широкой аудитории</small></div>
+            <div class="axis-label axis-left">РАЗВЛЕКАТЕЛЬНО</div>
+            <div class="axis-label axis-right">ПОЗНАВАТЕЛЬНО</div>
+            <div class="zoom-controls compass-zoom" aria-label="Масштаб">
+              <button class="zoom-button" id="zoomOut" type="button" title="Уменьшить масштаб">−</button>
+              <button class="zoom-button" id="zoomReset" type="button" title="Сбросить масштаб">100%</button>
+              <button class="zoom-button" id="zoomIn" type="button" title="Увеличить масштаб">+</button>
+              <button class="zoom-button" id="fullscreenToggle" type="button" title="Развернуть компас на весь экран">⛶</button>
+            </div>
+            <div class="plot" id="plot">
+              <div class="zoom-layer" id="zoomLayer">
+                <div class="quadrant q-tl"></div>
+                <div class="quadrant q-tr"></div>
+                <div class="quadrant q-bl"></div>
+                <div class="quadrant q-br"></div>
+                <div class="grid-line grid-v" style="left:25%"></div>
+                <div class="grid-line grid-v" style="left:75%"></div>
+                <div class="grid-line grid-h" style="top:25%"></div>
+                <div class="grid-line grid-h" style="top:75%"></div>
+                <div class="axis-x"></div>
+                <div class="axis-y"></div>
+                <div class="quadrant-label ql-tl">строго, но с шоу</div>
+                <div class="quadrant-label ql-tr">академично</div>
+                <div class="quadrant-label ql-bl">легко и весело</div>
+                <div class="quadrant-label ql-br">объясняюще</div>
+                <div class="point-layer" id="pointLayer"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <section class="search-panel" aria-label="Поиск">
+          <input class="field" id="searchInput" type="search" placeholder="Найти канал" autocomplete="off">
+        </section>
+
+        <section class="controls-panel" aria-label="Настройки расчёта и вида">
+          <div class="control-group">
+            <p class="control-title">Источники расчёта</p>
+            <div class="control-row is-options">
+              <label class="toggle is-secondary"><input class="signal-toggle" type="checkbox" value="channelTags" checked> Теги канала</label>
+              <label class="toggle is-secondary"><input class="signal-toggle" type="checkbox" value="channelDescription" checked> Описание канала</label>
+              <label class="toggle is-secondary"><input class="signal-toggle" type="checkbox" value="videoTitles" checked> Названия последних 50 видео</label>
+              <label class="toggle is-secondary"><input class="signal-toggle" type="checkbox" value="videoTags" checked> Теги последних 50 видео</label>
+              <label class="toggle is-secondary"><input class="signal-toggle" type="checkbox" value="category" checked> Категория базы</label>
+              <label class="toggle is-secondary"><input class="signal-toggle" type="checkbox" value="channelName" checked> Название канала</label>
+              <label class="toggle is-secondary is-separated"><input class="signal-toggle" type="checkbox" value="heuristic"> Эвристика</label>
+            </div>
+          </div>
+          <div class="control-group">
+            <p class="control-title">Вид карты</p>
+            <div class="control-row is-stack">
+              <label class="toggle is-secondary"><input id="allChannelsToggle" type="checkbox"> Все каналы</label>
+              <label class="toggle is-secondary"><input id="labelsToggle" type="checkbox"> Метки</label>
+              <label class="toggle is-secondary"><input id="absoluteToggle" type="checkbox" checked> Возвести в абсолют</label>
+            </div>
+          </div>
+          <div class="control-group">
+            <p class="control-title">Разделы</p>
+            <div class="control-row is-categories">
+              <label class="toggle is-secondary"><input id="allCategoriesToggle" type="checkbox" checked> Все разделы</label>
+              <label class="toggle is-secondary"><input class="category-toggle" type="checkbox" value="Общенаучные и познавательные каналы"> Общенаучные и познавательные каналы</label>
+              <label class="toggle is-secondary"><input class="category-toggle" type="checkbox" value="Переводы и озвучка"> Переводы и озвучка</label>
+              <label class="toggle is-secondary"><input class="category-toggle" type="checkbox" value="TED"> TED</label>
+              <label class="toggle is-secondary"><input class="category-toggle" type="checkbox" value="Лектории и подкасты"> Лектории и подкасты</label>
+              <label class="toggle is-secondary"><input class="category-toggle" type="checkbox" value="Астрономия и космонавтика"> Астрономия и космонавтика</label>
+              <label class="toggle is-secondary"><input class="category-toggle" type="checkbox" value="Физика"> Физика</label>
+              <label class="toggle is-secondary"><input class="category-toggle" type="checkbox" value="Химия"> Химия</label>
+              <label class="toggle is-secondary"><input class="category-toggle" type="checkbox" value="Биология и медицина"> Биология и медицина</label>
+              <label class="toggle is-secondary"><input class="category-toggle" type="checkbox" value="История и археология"> История и археология</label>
+              <label class="toggle is-secondary"><input class="category-toggle" type="checkbox" value="Критическое мышление"> Критическое мышление</label>
+              <label class="toggle is-secondary"><input class="category-toggle" type="checkbox" value="Технологии"> Технологии</label>
+              <label class="toggle is-secondary"><input class="category-toggle" type="checkbox" value="Футурология и иммортализм"> Футурология и иммортализм</label>
+              <label class="toggle is-secondary"><input class="category-toggle" type="checkbox" value="ТВ и Документалистика"> ТВ и Документалистика</label>
+              <label class="toggle is-secondary"><input class="category-toggle" type="checkbox" value="Музеи и планетарии"> Музеи и планетарии</label>
+              <label class="toggle is-secondary"><input class="category-toggle" type="checkbox" value="Научные институты и курсы"> Научные институты и курсы</label>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="side is-empty" id="detailsPanel" aria-live="polite">
+        <div class="result-line" id="resultLine"></div>
+        <div class="active">
+          <img class="active-avatar" id="activeAvatar" alt="">
+          <div>
+            <h2 id="activeName"></h2>
+            <p id="activeCategory"></p>
+          </div>
+        </div>
+        <div class="metrics">
+          <div class="metric"><b id="activeVideos"></b><span>видео</span></div>
+          <div class="metric"><b id="activeSubscribers"></b><span>подписчики</span></div>
+          <div class="metric"><b id="activeYear"></b><span>последнее</span></div>
+          <div class="metric"><b id="activeConfidence"></b><span>уверенность</span></div>
+        </div>
+        <div class="axis-read">
+          <div class="bar">
+            <div class="bar-top"><span>Развлекательно</span><span>Познавательно</span></div>
+            <div class="track"><span class="thumb" id="xThumb"></span></div>
+          </div>
+          <div class="bar">
+            <div class="bar-top"><span>Поп</span><span>Науч</span></div>
+            <div class="track science"><span class="thumb" id="yThumb"></span></div>
+          </div>
+        </div>
+        <a class="link" id="activeLink" target="_blank" rel="noopener noreferrer">Открыть YouTube</a>
+        <p class="note" id="calcNote">Как считалось: это шуточная автоматическая раскладка, а не рейтинг качества и не ручная оценка SciTopus. Искусственный интеллект использует выбранные ниже открытые источники: теги канала, описание, названия последних видео, теги последних видео, категорию базы и название канала. Компас никого не исключает из «настоящей науки»: он пытается приблизительно разложить стиль подачи по двум осям. Уверенность ниже, если по каналу мало доступных сигналов.</p>
+      </aside>
+    </section>
+  </main>
+
+  <script id="compassData" type="application/json">{"channels":[{"id":"example-1","projectNumber":1,"name":"\u041f\u0440\u0438\u043c\u0435\u0440 1","url":"","sourceUrl":"","categoryName":"\u0424\u0438\u0437\u0438\u043a\u0430","channelId":"","videoCount":"0","subscriberCount":0,"lastVideoYear":"","isPartner":true,"tags":[],"contentSignalSummary":{},"x":10,"y":10,"confidence":40,"heuristic":{"x":10,"y":10,"confidence":40},"scoreSignals":{},"initials":"\u041f","avatarUrl":"","layer":0,"searchText":"\u043f\u0440\u0438\u043c\u0435\u0440 1"},{"id":"example-2","projectNumber":2,"name":"\u041f\u0440\u0438\u043c\u0435\u0440 2","url":"","sourceUrl":"","categoryName":"\u0411\u0438\u043e\u043b\u043e\u0433\u0438\u044f","channelId":"","videoCount":"0","subscriberCount":0,"lastVideoYear":"","isPartner":true,"tags":[],"contentSignalSummary":{},"x":39,"y":53,"confidence":40,"heuristic":{"x":39,"y":53,"confidence":40},"scoreSignals":{},"initials":"\u041f","avatarUrl":"","layer":1,"searchText":"\u043f\u0440\u0438\u043c\u0435\u0440 2"},{"id":"example-3","projectNumber":3,"name":"\u041f\u0440\u0438\u043c\u0435\u0440 3","url":"","sourceUrl":"","categoryName":"\u0418\u0441\u0442\u043e\u0440\u0438\u044f","channelId":"","videoCount":"0","subscriberCount":0,"lastVideoYear":"","isPartner":true,"tags":[],"contentSignalSummary":{},"x":68,"y":15,"confidence":40,"heuristic":{"x":68,"y":15,"confidence":40},"scoreSignals":{},"initials":"\u041f","avatarUrl":"","layer":2,"searchText":"\u043f\u0440\u0438\u043c\u0435\u0440 3"},{"id":"example-4","projectNumber":4,"name":"\u041f\u0440\u0438\u043c\u0435\u0440 4","url":"","sourceUrl":"","categoryName":"\u0422\u0435\u0445\u043d\u043e\u043b\u043e\u0433\u0438\u0438","channelId":"","videoCount":"0","subscriberCount":0,"lastVideoYear":"","isPartner":true,"tags":[],"contentSignalSummary":{},"x":16,"y":58,"confidence":40,"heuristic":{"x":16,"y":58,"confidence":40},"scoreSignals":{},"initials":"\u041f","avatarUrl":"","layer":3,"searchText":"\u043f\u0440\u0438\u043c\u0435\u0440 4"},{"id":"example-5","projectNumber":5,"name":"\u041f\u0440\u0438\u043c\u0435\u0440 5","url":"","sourceUrl":"","categoryName":"\u0424\u0438\u0437\u0438\u043a\u0430","channelId":"","videoCount":"0","subscriberCount":0,"lastVideoYear":"","isPartner":true,"tags":[],"contentSignalSummary":{},"x":45,"y":20,"confidence":40,"heuristic":{"x":45,"y":20,"confidence":40},"scoreSignals":{},"initials":"\u041f","avatarUrl":"","layer":0,"searchText":"\u043f\u0440\u0438\u043c\u0435\u0440 5"},{"id":"example-6","projectNumber":6,"name":"\u041f\u0440\u0438\u043c\u0435\u0440 6","url":"","sourceUrl":"","categoryName":"\u0411\u0438\u043e\u043b\u043e\u0433\u0438\u044f","channelId":"","videoCount":"0","subscriberCount":0,"lastVideoYear":"","isPartner":true,"tags":[],"contentSignalSummary":{},"x":74,"y":63,"confidence":40,"heuristic":{"x":74,"y":63,"confidence":40},"scoreSignals":{},"initials":"\u041f","avatarUrl":"","layer":1,"searchText":"\u043f\u0440\u0438\u043c\u0435\u0440 6"},{"id":"example-7","projectNumber":7,"name":"\u041f\u0440\u0438\u043c\u0435\u0440 7","url":"","sourceUrl":"","categoryName":"\u0418\u0441\u0442\u043e\u0440\u0438\u044f","channelId":"","videoCount":"0","subscriberCount":0,"lastVideoYear":"","isPartner":true,"tags":[],"contentSignalSummary":{},"x":22,"y":25,"confidence":40,"heuristic":{"x":22,"y":25,"confidence":40},"scoreSignals":{},"initials":"\u041f","avatarUrl":"","layer":2,"searchText":"\u043f\u0440\u0438\u043c\u0435\u0440 7"},{"id":"example-8","projectNumber":8,"name":"\u041f\u0440\u0438\u043c\u0435\u0440 8","url":"","sourceUrl":"","categoryName":"\u0422\u0435\u0445\u043d\u043e\u043b\u043e\u0433\u0438\u0438","channelId":"","videoCount":"0","subscriberCount":0,"lastVideoYear":"","isPartner":true,"tags":[],"contentSignalSummary":{},"x":51,"y":68,"confidence":40,"heuristic":{"x":51,"y":68,"confidence":40},"scoreSignals":{},"initials":"\u041f","avatarUrl":"","layer":3,"searchText":"\u043f\u0440\u0438\u043c\u0435\u0440 8"},{"id":"example-9","projectNumber":9,"name":"\u041f\u0440\u0438\u043c\u0435\u0440 9","url":"","sourceUrl":"","categoryName":"\u0424\u0438\u0437\u0438\u043a\u0430","channelId":"","videoCount":"0","subscriberCount":0,"lastVideoYear":"","isPartner":true,"tags":[],"contentSignalSummary":{},"x":80,"y":30,"confidence":40,"heuristic":{"x":80,"y":30,"confidence":40},"scoreSignals":{},"initials":"\u041f","avatarUrl":"","layer":0,"searchText":"\u043f\u0440\u0438\u043c\u0435\u0440 9"},{"id":"example-10","projectNumber":10,"name":"\u041f\u0440\u0438\u043c\u0435\u0440 10","url":"","sourceUrl":"","categoryName":"\u0411\u0438\u043e\u043b\u043e\u0433\u0438\u044f","channelId":"","videoCount":"0","subscriberCount":0,"lastVideoYear":"","isPartner":true,"tags":[],"contentSignalSummary":{},"x":28,"y":73,"confidence":40,"heuristic":{"x":28,"y":73,"confidence":40},"scoreSignals":{},"initials":"\u041f","avatarUrl":"","layer":1,"searchText":"\u043f\u0440\u0438\u043c\u0435\u0440 10"},{"id":"example-11","projectNumber":11,"name":"\u041f\u0440\u0438\u043c\u0435\u0440 11","url":"","sourceUrl":"","categoryName":"\u0418\u0441\u0442\u043e\u0440\u0438\u044f","channelId":"","videoCount":"0","subscriberCount":0,"lastVideoYear":"","isPartner":true,"tags":[],"contentSignalSummary":{},"x":57,"y":35,"confidence":40,"heuristic":{"x":57,"y":35,"confidence":40},"scoreSignals":{},"initials":"\u041f","avatarUrl":"","layer":2,"searchText":"\u043f\u0440\u0438\u043c\u0435\u0440 11"},{"id":"example-12","projectNumber":12,"name":"\u041f\u0440\u0438\u043c\u0435\u0440 12","url":"","sourceUrl":"","categoryName":"\u0422\u0435\u0445\u043d\u043e\u043b\u043e\u0433\u0438\u0438","channelId":"","videoCount":"0","subscriberCount":0,"lastVideoYear":"","isPartner":true,"tags":[],"contentSignalSummary":{},"x":86,"y":78,"confidence":40,"heuristic":{"x":86,"y":78,"confidence":40},"scoreSignals":{},"initials":"\u041f","avatarUrl":"","layer":3,"searchText":"\u043f\u0440\u0438\u043c\u0435\u0440 12"},{"id":"example-13","projectNumber":13,"name":"\u041f\u0440\u0438\u043c\u0435\u0440 13","url":"","sourceUrl":"","categoryName":"\u0424\u0438\u0437\u0438\u043a\u0430","channelId":"","videoCount":"0","subscriberCount":0,"lastVideoYear":"","isPartner":true,"tags":[],"contentSignalSummary":{},"x":34,"y":40,"confidence":40,"heuristic":{"x":34,"y":40,"confidence":40},"scoreSignals":{},"initials":"\u041f","avatarUrl":"","layer":0,"searchText":"\u043f\u0440\u0438\u043c\u0435\u0440 13"},{"id":"example-14","projectNumber":14,"name":"\u041f\u0440\u0438\u043c\u0435\u0440 14","url":"","sourceUrl":"","categoryName":"\u0411\u0438\u043e\u043b\u043e\u0433\u0438\u044f","channelId":"","videoCount":"0","subscriberCount":0,"lastVideoYear":"","isPartner":true,"tags":[],"contentSignalSummary":{},"x":63,"y":83,"confidence":40,"heuristic":{"x":63,"y":83,"confidence":40},"scoreSignals":{},"initials":"\u041f","avatarUrl":"","layer":1,"searchText":"\u043f\u0440\u0438\u043c\u0435\u0440 14"},{"id":"example-15","projectNumber":15,"name":"\u041f\u0440\u0438\u043c\u0435\u0440 15","url":"","sourceUrl":"","categoryName":"\u0418\u0441\u0442\u043e\u0440\u0438\u044f","channelId":"","videoCount":"0","subscriberCount":0,"lastVideoYear":"","isPartner":true,"tags":[],"contentSignalSummary":{},"x":11,"y":45,"confidence":40,"heuristic":{"x":11,"y":45,"confidence":40},"scoreSignals":{},"initials":"\u041f","avatarUrl":"","layer":2,"searchText":"\u043f\u0440\u0438\u043c\u0435\u0440 15"},{"id":"example-16","projectNumber":16,"name":"\u041f\u0440\u0438\u043c\u0435\u0440 16","url":"","sourceUrl":"","categoryName":"\u0422\u0435\u0445\u043d\u043e\u043b\u043e\u0433\u0438\u0438","channelId":"","videoCount":"0","subscriberCount":0,"lastVideoYear":"","isPartner":true,"tags":[],"contentSignalSummary":{},"x":40,"y":88,"confidence":40,"heuristic":{"x":40,"y":88,"confidence":40},"scoreSignals":{},"initials":"\u041f","avatarUrl":"","layer":3,"searchText":"\u043f\u0440\u0438\u043c\u0435\u0440 16"},{"id":"example-17","projectNumber":17,"name":"\u041f\u0440\u0438\u043c\u0435\u0440 17","url":"","sourceUrl":"","categoryName":"\u0424\u0438\u0437\u0438\u043a\u0430","channelId":"","videoCount":"0","subscriberCount":0,"lastVideoYear":"","isPartner":true,"tags":[],"contentSignalSummary":{},"x":69,"y":50,"confidence":40,"heuristic":{"x":69,"y":50,"confidence":40},"scoreSignals":{},"initials":"\u041f","avatarUrl":"","layer":0,"searchText":"\u043f\u0440\u0438\u043c\u0435\u0440 17"},{"id":"example-18","projectNumber":18,"name":"\u041f\u0440\u0438\u043c\u0435\u0440 18","url":"","sourceUrl":"","categoryName":"\u0411\u0438\u043e\u043b\u043e\u0433\u0438\u044f","channelId":"","videoCount":"0","subscriberCount":0,"lastVideoYear":"","isPartner":true,"tags":[],"contentSignalSummary":{},"x":17,"y":12,"confidence":40,"heuristic":{"x":17,"y":12,"confidence":40},"scoreSignals":{},"initials":"\u041f","avatarUrl":"","layer":1,"searchText":"\u043f\u0440\u0438\u043c\u0435\u0440 18"},{"id":"example-19","projectNumber":19,"name":"\u041f\u0440\u0438\u043c\u0435\u0440 19","url":"","sourceUrl":"","categoryName":"\u0418\u0441\u0442\u043e\u0440\u0438\u044f","channelId":"","videoCount":"0","subscriberCount":0,"lastVideoYear":"","isPartner":true,"tags":[],"contentSignalSummary":{},"x":46,"y":55,"confidence":40,"heuristic":{"x":46,"y":55,"confidence":40},"scoreSignals":{},"initials":"\u041f","avatarUrl":"","layer":2,"searchText":"\u043f\u0440\u0438\u043c\u0435\u0440 19"},{"id":"example-20","projectNumber":20,"name":"\u041f\u0440\u0438\u043c\u0435\u0440 20","url":"","sourceUrl":"","categoryName":"\u0422\u0435\u0445\u043d\u043e\u043b\u043e\u0433\u0438\u0438","channelId":"","videoCount":"0","subscriberCount":0,"lastVideoYear":"","isPartner":true,"tags":[],"contentSignalSummary":{},"x":75,"y":17,"confidence":40,"heuristic":{"x":75,"y":17,"confidence":40},"scoreSignals":{},"initials":"\u041f","avatarUrl":"","layer":3,"searchText":"\u043f\u0440\u0438\u043c\u0435\u0440 20"},{"id":"example-21","projectNumber":21,"name":"\u041f\u0440\u0438\u043c\u0435\u0440 21","url":"","sourceUrl":"","categoryName":"\u0424\u0438\u0437\u0438\u043a\u0430","channelId":"","videoCount":"0","subscriberCount":0,"lastVideoYear":"","isPartner":true,"tags":[],"contentSignalSummary":{},"x":23,"y":60,"confidence":40,"heuristic":{"x":23,"y":60,"confidence":40},"scoreSignals":{},"initials":"\u041f","avatarUrl":"","layer":0,"searchText":"\u043f\u0440\u0438\u043c\u0435\u0440 21"},{"id":"example-22","projectNumber":22,"name":"\u041f\u0440\u0438\u043c\u0435\u0440 22","url":"","sourceUrl":"","categoryName":"\u0411\u0438\u043e\u043b\u043e\u0433\u0438\u044f","channelId":"","videoCount":"0","subscriberCount":0,"lastVideoYear":"","isPartner":true,"tags":[],"contentSignalSummary":{},"x":52,"y":22,"confidence":40,"heuristic":{"x":52,"y":22,"confidence":40},"scoreSignals":{},"initials":"\u041f","avatarUrl":"","layer":1,"searchText":"\u043f\u0440\u0438\u043c\u0435\u0440 22"},{"id":"example-23","projectNumber":23,"name":"\u041f\u0440\u0438\u043c\u0435\u0440 23","url":"","sourceUrl":"","categoryName":"\u0418\u0441\u0442\u043e\u0440\u0438\u044f","channelId":"","videoCount":"0","subscriberCount":0,"lastVideoYear":"","isPartner":true,"tags":[],"contentSignalSummary":{},"x":81,"y":65,"confidence":40,"heuristic":{"x":81,"y":65,"confidence":40},"scoreSignals":{},"initials":"\u041f","avatarUrl":"","layer":2,"searchText":"\u043f\u0440\u0438\u043c\u0435\u0440 23"},{"id":"example-24","projectNumber":24,"name":"\u041f\u0440\u0438\u043c\u0435\u0440 24","url":"","sourceUrl":"","categoryName":"\u0422\u0435\u0445\u043d\u043e\u043b\u043e\u0433\u0438\u0438","channelId":"","videoCount":"0","subscriberCount":0,"lastVideoYear":"","isPartner":true,"tags":[],"contentSignalSummary":{},"x":29,"y":27,"confidence":40,"heuristic":{"x":29,"y":27,"confidence":40},"scoreSignals":{},"initials":"\u041f","avatarUrl":"","layer":3,"searchText":"\u043f\u0440\u0438\u043c\u0435\u0440 24"},{"id":"example-25","projectNumber":25,"name":"\u041f\u0440\u0438\u043c\u0435\u0440 25","url":"","sourceUrl":"","categoryName":"\u0424\u0438\u0437\u0438\u043a\u0430","channelId":"","videoCount":"0","subscriberCount":0,"lastVideoYear":"","isPartner":true,"tags":[],"contentSignalSummary":{},"x":58,"y":70,"confidence":40,"heuristic":{"x":58,"y":70,"confidence":40},"scoreSignals":{},"initials":"\u041f","avatarUrl":"","layer":0,"searchText":"\u043f\u0440\u0438\u043c\u0435\u0440 25"},{"id":"example-26","projectNumber":26,"name":"\u041f\u0440\u0438\u043c\u0435\u0440 26","url":"","sourceUrl":"","categoryName":"\u0411\u0438\u043e\u043b\u043e\u0433\u0438\u044f","channelId":"","videoCount":"0","subscriberCount":0,"lastVideoYear":"","isPartner":true,"tags":[],"contentSignalSummary":{},"x":87,"y":32,"confidence":40,"heuristic":{"x":87,"y":32,"confidence":40},"scoreSignals":{},"initials":"\u041f","avatarUrl":"","layer":1,"searchText":"\u043f\u0440\u0438\u043c\u0435\u0440 26"},{"id":"example-27","projectNumber":27,"name":"\u041f\u0440\u0438\u043c\u0435\u0440 27","url":"","sourceUrl":"","categoryName":"\u0418\u0441\u0442\u043e\u0440\u0438\u044f","channelId":"","videoCount":"0","subscriberCount":0,"lastVideoYear":"","isPartner":true,"tags":[],"contentSignalSummary":{},"x":35,"y":75,"confidence":40,"heuristic":{"x":35,"y":75,"confidence":40},"scoreSignals":{},"initials":"\u041f","avatarUrl":"","layer":2,"searchText":"\u043f\u0440\u0438\u043c\u0435\u0440 27"},{"id":"example-28","projectNumber":28,"name":"\u041f\u0440\u0438\u043c\u0435\u0440 28","url":"","sourceUrl":"","categoryName":"\u0422\u0435\u0445\u043d\u043e\u043b\u043e\u0433\u0438\u0438","channelId":"","videoCount":"0","subscriberCount":0,"lastVideoYear":"","isPartner":true,"tags":[],"contentSignalSummary":{},"x":64,"y":37,"confidence":40,"heuristic":{"x":64,"y":37,"confidence":40},"scoreSignals":{},"initials":"\u041f","avatarUrl":"","layer":3,"searchText":"\u043f\u0440\u0438\u043c\u0435\u0440 28"},{"id":"example-29","projectNumber":29,"name":"\u041f\u0440\u0438\u043c\u0435\u0440 29","url":"","sourceUrl":"","categoryName":"\u0424\u0438\u0437\u0438\u043a\u0430","channelId":"","videoCount":"0","subscriberCount":0,"lastVideoYear":"","isPartner":true,"tags":[],"contentSignalSummary":{},"x":12,"y":80,"confidence":40,"heuristic":{"x":12,"y":80,"confidence":40},"scoreSignals":{},"initials":"\u041f","avatarUrl":"","layer":0,"searchText":"\u043f\u0440\u0438\u043c\u0435\u0440 29"},{"id":"example-30","projectNumber":30,"name":"\u041f\u0440\u0438\u043c\u0435\u0440 30","url":"","sourceUrl":"","categoryName":"\u0411\u0438\u043e\u043b\u043e\u0433\u0438\u044f","channelId":"","videoCount":"0","subscriberCount":0,"lastVideoYear":"","isPartner":true,"tags":[],"contentSignalSummary":{},"x":41,"y":42,"confidence":40,"heuristic":{"x":41,"y":42,"confidence":40},"scoreSignals":{},"initials":"\u041f","avatarUrl":"","layer":1,"searchText":"\u043f\u0440\u0438\u043c\u0435\u0440 30"},{"id":"example-31","projectNumber":31,"name":"\u041f\u0440\u0438\u043c\u0435\u0440 31","url":"","sourceUrl":"","categoryName":"\u0418\u0441\u0442\u043e\u0440\u0438\u044f","channelId":"","videoCount":"0","subscriberCount":0,"lastVideoYear":"","isPartner":true,"tags":[],"contentSignalSummary":{},"x":70,"y":85,"confidence":40,"heuristic":{"x":70,"y":85,"confidence":40},"scoreSignals":{},"initials":"\u041f","avatarUrl":"","layer":2,"searchText":"\u043f\u0440\u0438\u043c\u0435\u0440 31"},{"id":"example-32","projectNumber":32,"name":"\u041f\u0440\u0438\u043c\u0435\u0440 32","url":"","sourceUrl":"","categoryName":"\u0422\u0435\u0445\u043d\u043e\u043b\u043e\u0433\u0438\u0438","channelId":"","videoCount":"0","subscriberCount":0,"lastVideoYear":"","isPartner":true,"tags":[],"contentSignalSummary":{},"x":18,"y":47,"confidence":40,"heuristic":{"x":18,"y":47,"confidence":40},"scoreSignals":{},"initials":"\u041f","avatarUrl":"","layer":3,"searchText":"\u043f\u0440\u0438\u043c\u0435\u0440 32"}],"categories":["\u0424\u0438\u0437\u0438\u043a\u0430","\u0411\u0438\u043e\u043b\u043e\u0433\u0438\u044f","\u0418\u0441\u0442\u043e\u0440\u0438\u044f","\u0422\u0435\u0445\u043d\u043e\u043b\u043e\u0433\u0438\u0438"],"generatedAt":"2026-01-01"}</script>
+  <script>const state = JSON.parse(document.getElementById("compassData").textContent);
+
+const channels = state.channels;
+
+const categories = state.categories;
+
+const pointLayer = document.getElementById("pointLayer");
+
+const compass = document.getElementById("compass");
+
+const plot = document.getElementById("plot");
+
+const zoomLayer = document.getElementById("zoomLayer");
+
+const compassScroll = document.querySelector(".compass-scroll");
+
+const searchInput = document.getElementById("searchInput");
+
+const labelsToggle = document.getElementById("labelsToggle");
+
+const allChannelsToggle = document.getElementById("allChannelsToggle");
+
+const absoluteToggle = document.getElementById("absoluteToggle");
+
+const signalToggles = [ ...document.querySelectorAll(".signal-toggle") ];
+
+const allCategoriesToggle = document.getElementById("allCategoriesToggle");
+
+const categoryToggles = [ ...document.querySelectorAll(".category-toggle") ];
+
+const zoomOut = document.getElementById("zoomOut");
+
+const zoomReset = document.getElementById("zoomReset");
+
+const zoomIn = document.getElementById("zoomIn");
+
+const fullscreenToggle = document.getElementById("fullscreenToggle");
+
+const detailsPanel = document.getElementById("detailsPanel");
+
+const resultLine = document.getElementById("resultLine");
+
+const activeAvatar = document.getElementById("activeAvatar");
+
+const activeName = document.getElementById("activeName");
+
+const activeCategory = document.getElementById("activeCategory");
+
+const activeVideos = document.getElementById("activeVideos");
+
+const activeSubscribers = document.getElementById("activeSubscribers");
+
+const activeYear = document.getElementById("activeYear");
+
+const activeConfidence = document.getElementById("activeConfidence");
+
+const activeLink = document.getElementById("activeLink");
+
+const calcNote = document.getElementById("calcNote");
+
+const xThumb = document.getElementById("xThumb");
+
+const yThumb = document.getElementById("yThumb");
+
+const signalLabels = {
+    heuristic: "эвристика",
+    channelTags: "теги канала",
+    channelDescription: "описание канала",
+    videoTitles: "названия последних 50 видео",
+    videoTags: "теги последних 50 видео",
+    category: "категория базы",
+    channelName: "название канала"
+};
+
+let pinnedId = null;
+
+let previewId = null;
+
+let didCenterOverflow = false;
+
+const minZoom = 1;
+
+const maxZoom = 5;
+
+const zoom = {
+    scale: 1,
+    x: 0,
+    y: 0
+};
+
+let panState = null;
+
+const byId = new Map(channels.map(channel => {
+    channel.currentX = channel.x;
+    channel.currentY = channel.y;
+    channel.currentConfidence = channel.confidence;
+    return [ channel.id, channel ];
+}));
+
+function setFallback(point, channel) {
+    point.classList.add("no-avatar");
+    point.dataset.initials = channel.initials || "?";
+}
+
+function loadPointImage(point) {
+    const image = point.querySelector("img[data-src]");
+    if (image && !image.src) image.src = image.dataset.src;
+}
+
+function renderPoints() {
+    const fragment = document.createDocumentFragment();
+    for (const channel of channels) {
+        const point = document.createElement("button");
+        point.type = "button";
+        point.className = "point";
+        point.dataset.id = channel.id;
+        point.dataset.x = channel.currentX;
+        point.dataset.y = channel.currentY;
+        point.dataset.search = channel.searchText;
+        point.dataset.category = channel.categoryName;
+        point.dataset.partner = channel.isPartner ? "1" : "0";
+        point.dataset.fixed = channel.name === "SciTopus" ? "1" : "0";
+        point.style.setProperty("--z", channel.layer);
+        point.style.setProperty("--size", channel.isPartner ? "var(--point-size)" : "24px");
+        point.classList.toggle("is-extra", !channel.isPartner);
+        point.classList.toggle("label-above", channel.currentY < 16);
+        point.classList.toggle("label-left", channel.currentX > 86);
+        point.classList.toggle("label-right", channel.currentX < 14);
+        point.setAttribute("aria-label", channel.name);
+        if (channel.avatarUrl) {
+            const image = document.createElement("img");
+            image.dataset.src = channel.avatarUrl;
+            if (channel.isPartner) image.src = channel.avatarUrl;
+            image.alt = "";
+            image.loading = channel.isPartner ? "eager" : "lazy";
+            image.decoding = "async";
+            image.referrerPolicy = "no-referrer";
+            image.addEventListener("error", () => setFallback(point, channel), {
+                once: true
+            });
+            point.append(image);
+        } else {
+            setFallback(point, channel);
+        }
+        const label = document.createElement("span");
+        label.className = "point-label";
+        label.textContent = channel.name;
+        point.append(label);
+        point.addEventListener("mouseenter", () => previewChannel(channel.id));
+        point.addEventListener("mouseleave", restorePinnedSelection);
+        point.addEventListener("focus", () => previewChannel(channel.id));
+        point.addEventListener("blur", restorePinnedSelection);
+        point.addEventListener("click", event => {
+            event.stopPropagation();
+            pinChannel(channel.id);
+        });
+        fragment.append(point);
+    }
+    pointLayer.append(fragment);
+}
+
+function syncPinnedHighlight() {
+    for (const point of pointLayer.querySelectorAll(".point")) {
+        point.classList.toggle("is-active", Boolean(pinnedId) && point.dataset.id === pinnedId);
+    }
+}
+
+function clearDetails() {
+    detailsPanel.classList.add("is-empty");
+    syncPinnedHighlight();
+    activeAvatar.removeAttribute("src");
+    activeAvatar.alt = "";
+    activeName.textContent = "";
+    activeCategory.textContent = "";
+    activeVideos.textContent = "";
+    activeSubscribers.textContent = "";
+    activeYear.textContent = "";
+    activeConfidence.textContent = "";
+    activeLink.removeAttribute("href");
+    xThumb.style.left = "50%";
+    yThumb.style.left = "50%";
+}
+
+function formatCount(value) {
+    const number = Number(value) || 0;
+    if (!number) return "—";
+    return new Intl.NumberFormat("ru-RU", {
+        notation: number >= 1e4 ? "compact" : "standard",
+        maximumFractionDigits: number >= 1e5 ? 1 : 0
+    }).format(number);
+}
+
+function showDetails(id) {
+    const channel = byId.get(id);
+    if (!channel) {
+        clearDetails();
+        return;
+    }
+    detailsPanel.classList.remove("is-empty");
+    syncPinnedHighlight();
+    activeAvatar.src = channel.avatarUrl || "";
+    activeAvatar.alt = channel.name;
+    activeName.textContent = channel.name;
+    activeCategory.textContent = channel.categoryName;
+    activeVideos.textContent = channel.videoCount || "—";
+    activeSubscribers.textContent = formatCount(channel.subscriberCount);
+    activeYear.textContent = channel.lastVideoYear || "—";
+    activeConfidence.textContent = (channel.currentConfidence || 0) + "%";
+    activeLink.href = channel.url;
+    xThumb.style.left = channel.currentX + "%";
+    yThumb.style.left = channel.currentY + "%";
+}
+
+function refreshSelection() {
+    const id = previewId || pinnedId;
+    if (id) showDetails(id); else clearDetails();
+}
+
+function previewChannel(id) {
+    previewId = id;
+    showDetails(id);
+}
+
+function restorePinnedSelection() {
+    previewId = null;
+    refreshSelection();
+}
+
+function pinChannel(id) {
+    pinnedId = id;
+    previewId = null;
+    showDetails(id);
+}
+
+function clearPinnedSelection() {
+    pinnedId = null;
+    previewId = null;
+    clearDetails();
+}
+
+function selectedSignals() {
+    return signalToggles.filter(input => input.checked).map(input => input.value);
+}
+
+function selectedCategories() {
+    if (allCategoriesToggle.checked) return null;
+    return new Set(categoryToggles.filter(input => input.checked).map(input => input.value));
+}
+
+function scoreForChannel(channel, signals) {
+    if (channel.name === "SciTopus") return {
+        x: 50,
+        y: 50,
+        confidence: 100
+    };
+    if (signals.includes("heuristic")) return {
+        x: channel.heuristic?.x ?? channel.x,
+        y: channel.heuristic?.y ?? channel.y,
+        confidence: channel.heuristic?.confidence ?? 72
+    };
+    if (!signals.length) return {
+        x: 50,
+        y: 50,
+        confidence: 12
+    };
+    let x = 50;
+    let y = 50;
+    let confidence = 0;
+    for (const key of signals) {
+        const signal = channel.scoreSignals?.[key];
+        if (!signal) continue;
+        x += signal.dx || 0;
+        y += signal.dy || 0;
+        confidence += signal.confidence || 0;
+    }
+    confidence = Math.round(clamp(confidence, 12, 100));
+    const pullToCenter = 1 - confidence / 115;
+    x = 50 + (x - 50) * (1 - pullToCenter);
+    y = 50 + (y - 50) * (1 - pullToCenter);
+    return {
+        x: roundCoord(clamp(x, 8, 92)),
+        y: roundCoord(clamp(y, 8, 92)),
+        confidence: confidence
+    };
+}
+
+function channelMatchesCurrentFilters(channel) {
+    const query = searchInput.value.trim().toLowerCase();
+    const categories = selectedCategories();
+    const byPartnerMode = allChannelsToggle.checked || channel.isPartner;
+    const bySearch = !query || channel.searchText.includes(query);
+    const byCategory = !categories || categories.has(channel.categoryName);
+    return byPartnerMode && bySearch && byCategory;
+}
+
+function applyAbsolute(coords) {
+    const movable = coords.filter(item => item.channel.name !== "SciTopus" && channelMatchesCurrentFilters(item.channel));
+    if (!movable.length) return coords;
+    const maxX = Math.max(1, ...movable.map(item => Math.abs(item.x - 50)));
+    const maxY = Math.max(1, ...movable.map(item => Math.abs(item.y - 50)));
+    const scale = Math.max(1, Math.min(60, 46 / Math.max(maxX, maxY)));
+    return coords.map(item => {
+        if (item.channel.name === "SciTopus") return {
+            ...item,
+            x: 50,
+            y: 50
+        };
+        return {
+            ...item,
+            x: roundCoord(clamp(50 + (item.x - 50) * scale, 4, 96)),
+            y: roundCoord(clamp(50 + (item.y - 50) * scale, 4, 96))
+        };
+    });
+}
+
+function updateLabelDirection(point, x, y) {
+    point.classList.toggle("label-above", y < 16);
+    point.classList.toggle("label-left", x > 86);
+    point.classList.toggle("label-right", x < 14);
+}
+
+function updateCalcNote(signals, hasEvidence) {
+    if (signals.includes("heuristic")) {
+        const absolute = absoluteToggle.checked ? " Режим «абсолют» включён: эвристическая раскладка растянута к краям для сравнения крайностей." : " Режим «абсолют» выключен: точки показаны в исходном эвристическом масштабе.";
+        calcNote.textContent = "Сейчас включена эвристика: старая версия расчёта по категориям, тегам канала, словам-маркерам и заранее заданным правилам в коде. Это не пользовательская ручная расстановка и не ручной вердикт SciTopus; единственная закреплённая вручную точка — сам SciTopus в центре. Это шуточная автоматическая раскладка, она может быть неверной и не исключает никого из «настоящей науки»." + absolute;
+        return;
+    }
+    const active = signals.map(signal => signalLabels[signal]).join(", ") || "ни один источник";
+    const optional = signals.includes("category") || signals.includes("channelName") ? " Включены спорные признаки, поэтому карта показывает выбранный экспериментальный режим." : " Категория базы и название канала по умолчанию выключены как спорные признаки.";
+    const absolute = absoluteToggle.checked ? " Режим «абсолют» включён: текущее распределение растянуто к краям для сравнения крайностей." : " Режим «абсолют» выключен: точки не растягиваются принудительно к углам.";
+    const evidence = hasEvidence ? "" : " В выбранном режиме у каналов нет различающих сигналов, поэтому точки складываются в центр, а не разводятся искусственно.";
+    calcNote.textContent = "Сейчас AI считает по открытым данным: " + active + ". Это шуточная автоматическая раскладка, не рейтинг качества и не ручной вердикт SciTopus. Компас никого не исключает из «настоящей науки», а приблизительно сравнивает подачу каналов по выбранным источникам." + optional + absolute + evidence + " SciTopus всегда закреплён в центре.";
+}
+
+function recalculateCoordinates() {
+    const signals = selectedSignals();
+    let coords = channels.map(channel => ({
+        channel: channel,
+        ...scoreForChannel(channel, signals)
+    }));
+    const hasEvidence = coords.some(item => item.channel.name !== "SciTopus" && item.confidence > 12);
+    compass.classList.toggle("no-spread", !hasEvidence);
+    if (absoluteToggle.checked && hasEvidence) coords = applyAbsolute(coords);
+    for (const item of coords) {
+        item.channel.currentX = item.x;
+        item.channel.currentY = item.y;
+        item.channel.currentConfidence = item.confidence;
+        const point = pointLayer.querySelector('.point[data-id="' + CSS.escape(item.channel.id) + '"]');
+        if (!point) continue;
+        point.dataset.x = item.x;
+        point.dataset.y = item.y;
+        updateLabelDirection(point, item.x, item.y);
+    }
+    updateCalcNote(signals, hasEvidence);
+    refreshSelection();
+    applyFilters();
+}
+
+function matchesFilters(point) {
+    const query = searchInput.value.trim().toLowerCase();
+    const categories = selectedCategories();
+    const byPartnerMode = allChannelsToggle.checked || point.dataset.partner === "1";
+    const bySearch = !query || point.dataset.search.includes(query);
+    const byCategory = !categories || categories.has(point.dataset.category);
+    return byPartnerMode && bySearch && byCategory;
+}
+
+function applyFilters() {
+    let visible = 0;
+    let available = 0;
+    for (const point of pointLayer.querySelectorAll(".point")) {
+        const isAvailable = allChannelsToggle.checked || point.dataset.partner === "1";
+        const isVisible = matchesFilters(point);
+        point.classList.toggle("is-hidden", !isAvailable);
+        point.classList.toggle("is-dimmed", !isVisible);
+        if (isAvailable) available++;
+        if (isVisible) {
+            loadPointImage(point);
+            visible++;
+        }
+    }
+    resultLine.textContent = visible + " из " + available + " каналов на карте";
+    if (previewId) {
+        const previewPoint = pointLayer.querySelector('.point[data-id="' + CSS.escape(previewId) + '"]');
+        if (!previewPoint || previewPoint.classList.contains("is-hidden") || previewPoint.classList.contains("is-dimmed")) previewId = null;
+    }
+    if (pinnedId) {
+        const pinnedPoint = pointLayer.querySelector('.point[data-id="' + CSS.escape(pinnedId) + '"]');
+        if (!pinnedPoint || pinnedPoint.classList.contains("is-hidden") || pinnedPoint.classList.contains("is-dimmed")) pinnedId = null;
+    }
+    refreshSelection();
+    layoutPoints();
+}
+
+function clamp(value, min, max) {
+    return Math.min(max, Math.max(min, value));
+}
+
+function roundCoord(value) {
+    return Math.round(value * 100) / 100;
+}
+
+function clampPan() {
+    const width = plot.clientWidth;
+    const height = plot.clientHeight;
+    const scaledWidth = width * zoom.scale;
+    const scaledHeight = height * zoom.scale;
+    zoom.x = clamp(zoom.x, width - scaledWidth, 0);
+    zoom.y = clamp(zoom.y, height - scaledHeight, 0);
+}
+
+function applyZoom({relayout: relayout = false} = {}) {
+    zoomLayer.style.width = zoom.scale * 100 + "%";
+    zoomLayer.style.height = zoom.scale * 100 + "%";
+    zoomLayer.style.setProperty("--zoom-scale", zoom.scale);
+    if (relayout) layoutPoints();
+    clampPan();
+    zoomLayer.style.transform = "translate(" + zoom.x + "px, " + zoom.y + "px)";
+    zoomReset.textContent = Math.round(zoom.scale * 100) + "%";
+}
+
+function setZoom(nextScale, clientX, clientY) {
+    const next = clamp(nextScale, minZoom, maxZoom);
+    const rect = plot.getBoundingClientRect();
+    const anchorX = clientX - rect.left;
+    const anchorY = clientY - rect.top;
+    const mapX = (anchorX - zoom.x) / zoom.scale;
+    const mapY = (anchorY - zoom.y) / zoom.scale;
+    zoom.scale = next;
+    zoom.x = anchorX - mapX * zoom.scale;
+    zoom.y = anchorY - mapY * zoom.scale;
+    applyZoom({
+        relayout: true
+    });
+}
+
+function setZoomAtCenter(nextScale) {
+    const rect = plot.getBoundingClientRect();
+    setZoom(nextScale, rect.left + rect.width / 2, rect.top + rect.height / 2);
+}
+
+function resetZoom() {
+    zoom.scale = 1;
+    zoom.x = 0;
+    zoom.y = 0;
+    applyZoom({
+        relayout: true
+    });
+}
+
+function updateFullscreenButton() {
+    const isFullscreen = document.fullscreenElement === compassScroll || compassScroll.classList.contains("is-local-fullscreen");
+    fullscreenToggle.innerHTML = isFullscreen ? "×" : '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5h5v-5"/></svg>';
+    fullscreenToggle.title = isFullscreen ? "Выйти из полноэкранного режима" : "Развернуть компас на весь экран";
+    fullscreenToggle.setAttribute("aria-label", fullscreenToggle.title);
+}
+
+async function toggleFullscreen() {
+    if (document.fullscreenElement === compassScroll) {
+        await document.exitFullscreen();
+    } else if (compassScroll.classList.contains("is-local-fullscreen")) {
+        compassScroll.classList.remove("is-local-fullscreen");
+        document.body.classList.remove("has-local-fullscreen");
+        updateFullscreenButton();
+        requestAnimationFrame(() => {
+            resetZoom();
+            layoutPoints();
+        });
+    } else if (compassScroll.requestFullscreen) {
+        try {
+            await compassScroll.requestFullscreen();
+        } catch {
+            compassScroll.classList.add("is-local-fullscreen");
+            document.body.classList.add("has-local-fullscreen");
+            updateFullscreenButton();
+            requestAnimationFrame(() => {
+                resetZoom();
+                layoutPoints();
+            });
+        }
+    } else {
+        compassScroll.classList.add("is-local-fullscreen");
+        document.body.classList.add("has-local-fullscreen");
+        updateFullscreenButton();
+        requestAnimationFrame(() => {
+            resetZoom();
+            layoutPoints();
+        });
+    }
+}
+
+function layoutPoints() {
+    const width = pointLayer.clientWidth || plot.clientWidth;
+    const height = pointLayer.clientHeight || plot.clientHeight;
+    if (!width || !height) return;
+    const points = [ ...pointLayer.querySelectorAll(".point:not(.is-dimmed):not(.is-hidden)") ];
+    const size = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--point-size")) || 42;
+    const nodes = points.map(point => {
+        const x = Number(point.dataset.x);
+        const y = Number(point.dataset.y);
+        const pointSize = (point.dataset.partner === "1" ? size : 24) * (matchMedia("(max-width: 760px)").matches ? 1 : zoom.scale);
+        return {
+            point: point,
+            size: pointSize,
+            fixed: point.dataset.fixed === "1",
+            ox: x / 100 * width,
+            oy: (100 - y) / 100 * height,
+            x: x / 100 * width,
+            y: (100 - y) / 100 * height
+        };
+    });
+    if (!compass.classList.contains("no-spread")) {
+        for (let iteration = 0; iteration < 90; iteration++) {
+            for (let i = 0; i < nodes.length; i++) {
+                for (let j = i + 1; j < nodes.length; j++) {
+                    const a = nodes[i];
+                    const b = nodes[j];
+                    let dx = b.x - a.x;
+                    let dy = b.y - a.y;
+                    let distance = Math.hypot(dx, dy);
+                    if (distance < .01) {
+                        dx = .01;
+                        dy = 0;
+                        distance = .01;
+                    }
+                    const minDistance = (a.size + b.size) / 2 * (allChannelsToggle.checked ? .62 : .82);
+                    if (distance < minDistance) {
+                        const push = (minDistance - distance) / distance * .48;
+                        const px = dx * push;
+                        const py = dy * push;
+                        if (a.fixed && !b.fixed) {
+                            b.x += px * 2;
+                            b.y += py * 2;
+                        } else if (!a.fixed && b.fixed) {
+                            a.x -= px * 2;
+                            a.y -= py * 2;
+                        } else if (!a.fixed && !b.fixed) {
+                            a.x -= px;
+                            a.y -= py;
+                            b.x += px;
+                            b.y += py;
+                        }
+                    }
+                }
+            }
+            for (const node of nodes) {
+                if (node.fixed) {
+                    node.x = node.ox;
+                    node.y = node.oy;
+                    continue;
+                }
+                node.x += (node.ox - node.x) * .035;
+                node.y += (node.oy - node.y) * .035;
+                node.x = Math.max(node.size / 2, Math.min(width - node.size / 2, node.x));
+                node.y = Math.max(node.size / 2, Math.min(height - node.size / 2, node.y));
+            }
+        }
+    }
+    for (const node of nodes) {
+        node.point.style.left = node.x + "px";
+        node.point.style.top = node.y + "px";
+    }
+    for (const point of pointLayer.querySelectorAll(".point.is-dimmed")) {
+        if (point.classList.contains("is-hidden")) continue;
+        const x = Number(point.dataset.x);
+        const y = Number(point.dataset.y);
+        point.style.left = x / 100 * width + "px";
+        point.style.top = (100 - y) / 100 * height + "px";
+    }
+}
+
+function centerOverflowOnce() {
+    if (didCenterOverflow || !compassScroll) return;
+    if (compassScroll.scrollWidth > compassScroll.clientWidth + 2) {
+        compassScroll.scrollLeft = (compassScroll.scrollWidth - compassScroll.clientWidth) / 2;
+        didCenterOverflow = true;
+    }
+}
+
+function handleFilterChange() {
+    if (absoluteToggle.checked) recalculateCoordinates(); else applyFilters();
+}
+
+searchInput.addEventListener("input", handleFilterChange);
+
+labelsToggle.addEventListener("change", () => {
+    compass.classList.toggle("show-labels", labelsToggle.checked);
+});
+
+allChannelsToggle.addEventListener("change", handleFilterChange);
+
+allCategoriesToggle.addEventListener("change", () => {
+    allCategoriesToggle.checked = true;
+    for (const input of categoryToggles) input.checked = false;
+    handleFilterChange();
+});
+
+categoryToggles.forEach(input => input.addEventListener("change", () => {
+    if (input.checked) allCategoriesToggle.checked = false;
+    const hasSelectedCategory = categoryToggles.some(item => item.checked);
+    if (!hasSelectedCategory) allCategoriesToggle.checked = true;
+    handleFilterChange();
+}));
+
+absoluteToggle.addEventListener("change", recalculateCoordinates);
+
+const heuristicToggle = signalToggles.find(input => input.value === "heuristic");
+
+signalToggles.forEach(input => input.addEventListener("change", () => {
+    if (input.value === "heuristic" && input.checked) {
+        signalToggles.forEach(item => {
+            if (item !== input) item.checked = false;
+        });
+    } else if (input.checked && heuristicToggle) {
+        heuristicToggle.checked = false;
+    }
+    recalculateCoordinates();
+}));
+
+zoomOut.addEventListener("click", () => setZoomAtCenter(zoom.scale / 1.35));
+
+zoomReset.addEventListener("click", resetZoom);
+
+zoomIn.addEventListener("click", () => setZoomAtCenter(zoom.scale * 1.35));
+
+fullscreenToggle.addEventListener("click", () => {
+    toggleFullscreen().catch(() => {});
+});
+
+document.addEventListener("fullscreenchange", () => {
+    updateFullscreenButton();
+    requestAnimationFrame(() => {
+        resetZoom();
+        layoutPoints();
+    });
+});
+
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && compassScroll.classList.contains("is-local-fullscreen")) {
+        compassScroll.classList.remove("is-local-fullscreen");
+        document.body.classList.remove("has-local-fullscreen");
+        updateFullscreenButton();
+        requestAnimationFrame(() => {
+            resetZoom();
+            layoutPoints();
+        });
+    }
+});
+
+document.addEventListener("click", event => {
+    if (event.target.closest(".point") || event.target.closest("#detailsPanel")) return;
+    clearPinnedSelection();
+});
+
+plot.addEventListener("wheel", event => {
+    event.preventDefault();
+    const factor = Math.exp(-event.deltaY * .0015);
+    setZoom(zoom.scale * factor, event.clientX, event.clientY);
+}, {
+    passive: false
+});
+
+const touchPointers = new Map;
+
+let pinch = null, suppressTouchClickUntil = 0;
+
+plot.addEventListener("pointerdown", event => {
+    if (event.pointerType !== "touch") return;
+    touchPointers.set(event.pointerId, {
+        x: event.clientX,
+        y: event.clientY
+    });
+    if (touchPointers.size !== 2) return;
+    const [a, b] = [ ...touchPointers.values() ];
+    pinch = {
+        distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
+        x: (a.x + b.x) / 2,
+        y: (a.y + b.y) / 2,
+        scale: zoom.scale,
+        panX: zoom.x,
+        panY: zoom.y
+    };
+    panState = null;
+    plot.classList.remove("is-panning");
+    for (const id of touchPointers.keys()) {
+        try {
+            plot.setPointerCapture(id);
+        } catch (_) {}
+    }
+    event.preventDefault();
+    event.stopImmediatePropagation();
+}, true);
+
+plot.addEventListener("pointermove", event => {
+    if (!touchPointers.has(event.pointerId)) return;
+    touchPointers.set(event.pointerId, {
+        x: event.clientX,
+        y: event.clientY
+    });
+    if (!pinch || touchPointers.size !== 2) return;
+    const [a, b] = [ ...touchPointers.values() ], rect = plot.getBoundingClientRect();
+    const mx = (a.x + b.x) / 2 - rect.left, my = (a.y + b.y) / 2 - rect.top;
+    zoom.scale = clamp(pinch.scale * Math.hypot(a.x - b.x, a.y - b.y) / pinch.distance, minZoom, maxZoom);
+    zoom.x = mx - (pinch.x - rect.left - pinch.panX) / pinch.scale * zoom.scale;
+    zoom.y = my - (pinch.y - rect.top - pinch.panY) / pinch.scale * zoom.scale;
+    applyZoom();
+    event.preventDefault();
+    event.stopImmediatePropagation();
+}, {
+    capture: true,
+    passive: false
+});
+
+const finishPinch = event => {
+    if (!touchPointers.has(event.pointerId)) return;
+    touchPointers.delete(event.pointerId);
+    if (!pinch) return;
+    pinch = null;
+    panState = null;
+    suppressTouchClickUntil = performance.now() + 400;
+    applyZoom({
+        relayout: true
+    });
+    event.stopImmediatePropagation();
+};
+
+plot.addEventListener("pointerup", finishPinch, true);
+
+plot.addEventListener("pointercancel", finishPinch, true);
+
+plot.addEventListener("click", event => {
+    if (performance.now() < suppressTouchClickUntil) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+    }
+}, true);
+
+const mobileFilter = document.createElement("button");
+
+mobileFilter.type = "button";
+
+mobileFilter.className = "mobile-compass-filter";
+
+mobileFilter.textContent = "Фильтры";
+
+mobileFilter.setAttribute("aria-expanded", "false");
+
+const controlsPanel = document.querySelector(".controls-panel");
+
+controlsPanel.id = "compass-filters";
+
+mobileFilter.setAttribute("aria-controls", controlsPanel.id);
+
+const controlsMarker = document.createComment("original filters position");
+
+controlsPanel.before(controlsMarker);
+
+const controlsHeader = document.createElement("div");
+
+controlsHeader.className = "mobile-compass-filter-head";
+
+controlsHeader.innerHTML = '<strong>Фильтры и настройки</strong><button type="button" aria-label="Закрыть фильтры">×</button>';
+
+controlsPanel.prepend(controlsHeader);
+
+const controlsScrim = document.createElement("div");
+
+controlsScrim.className = "mobile-compass-scrim";
+
+controlsScrim.hidden = true;
+
+compass.prepend(mobileFilter);
+
+compassScroll.append(controlsScrim);
+
+const smallCompass = matchMedia("(max-width: 760px)");
+
+function closeCompassFilters() {
+    controlsPanel.hidden = true;
+    controlsScrim.hidden = true;
+    mobileFilter.setAttribute("aria-expanded", "false");
+}
+
+function syncCompassFilters() {
+    if (smallCompass.matches) {
+        compassScroll.append(controlsPanel);
+        document.body.classList.add("mobile-controls-ready");
+        closeCompassFilters();
+    } else {
+        controlsMarker.after(controlsPanel);
+        controlsPanel.hidden = false;
+        controlsScrim.hidden = true;
+        document.body.classList.remove("mobile-controls-ready");
+        mobileFilter.setAttribute("aria-expanded", "false");
+    }
+}
+
+mobileFilter.addEventListener("click", () => {
+    const open = controlsPanel.hidden;
+    controlsPanel.hidden = !open;
+    controlsScrim.hidden = !open;
+    mobileFilter.setAttribute("aria-expanded", String(open));
+    if (open) controlsHeader.querySelector("button").focus();
+});
+
+controlsHeader.querySelector("button").addEventListener("click", () => {
+    closeCompassFilters();
+    mobileFilter.focus();
+});
+
+controlsScrim.addEventListener("click", closeCompassFilters);
+
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && smallCompass.matches && !controlsPanel.hidden) {
+        event.stopImmediatePropagation();
+        closeCompassFilters();
+        mobileFilter.focus();
+    }
+}, true);
+
+smallCompass.addEventListener("change", syncCompassFilters);
+
+syncCompassFilters();
+
+plot.addEventListener("pointerdown", event => {
+    if (event.button !== 0 || event.target.closest(".point") || zoom.scale <= 1) return;
+    event.preventDefault();
+    panState = {
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        x: zoom.x,
+        y: zoom.y
+    };
+    plot.classList.add("is-panning");
+    plot.setPointerCapture(event.pointerId);
+});
+
+plot.addEventListener("pointermove", event => {
+    if (!panState || panState.pointerId !== event.pointerId) return;
+    zoom.x = panState.x + event.clientX - panState.startX;
+    zoom.y = panState.y + event.clientY - panState.startY;
+    applyZoom();
+});
+
+function stopPanning(event) {
+    if (!panState || panState.pointerId !== event.pointerId) return;
+    panState = null;
+    plot.classList.remove("is-panning");
+}
+
+plot.addEventListener("pointerup", stopPanning);
+
+plot.addEventListener("pointercancel", stopPanning);
+
+window.addEventListener("resize", () => requestAnimationFrame(() => {
+    layoutPoints();
+    applyZoom();
+}));
+
+renderPoints();
+
+recalculateCoordinates();
+
+applyZoom();
+
+updateFullscreenButton();
+
+centerOverflowOnce();</script>
+</body>
+</html>
